@@ -11,27 +11,32 @@ type StoryWithUser = Story & {
   user: User;
 };
 
-const StoryList = ({
+export default function StoryList({
   stories,
   userId,
 }: {
   stories: StoryWithUser[];
   userId: string;
-}) => {
+}) {
   const [storyList, setStoryList] = useState(stories);
   const [img, setImg] = useState<any>();
+  const { user } = useUser();
 
-  const { user, isLoaded } = useUser();
+  const [optimisticStories, addOptimisticStory] = useOptimistic(
+    storyList,
+    (state, value: StoryWithUser) => [value, ...state]
+  );
 
-  const add = async () => {
+  async function handleAdd() {
     if (!img?.secure_url) return;
 
+    // optimistic story preview
     addOptimisticStory({
       id: Math.random().toString(),
       img: img.secure_url,
-      createdAt: new Date(Date.now()),
+      createdAt: new Date(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      userId: userId,
+      userId,
       user: {
         id: userId,
         username: "Sending...",
@@ -44,23 +49,22 @@ const StoryList = ({
         work: "",
         school: "",
         website: "",
-        createdAt: new Date(Date.now()),
+        createdAt: new Date(),
       },
     });
 
     try {
       const createdStory = await addStory(img.secure_url);
-      setStoryList((prev) => [createdStory!, ...prev]);
-      setImg(null)
-    } catch (err) {}
-  };
+      setStoryList((prev) => [createdStory, ...prev]);
+      setImg(null);
+    } catch (err) {
+      console.error("Error creating story:", err);
+    }
+  }
 
-  const [optimisticStories, addOptimisticStory] = useOptimistic(
-    storyList,
-    (state, value: StoryWithUser) => [value, ...state]
-  );
   return (
     <>
+      {/* UPLOAD STORY */}
       <CldUploadWidget
         uploadPreset="NITSync"
         onSuccess={(result, { widget }) => {
@@ -68,32 +72,35 @@ const StoryList = ({
           widget.close();
         }}
       >
-        {({ open }) => {
-          return (
-            <div className="flex flex-col items-center gap-2 cursor-pointer relative">
-              <Image
-                src={img?.secure_url || user?.imageUrl || "/noAvatar.png"}
-                alt=""
-                width={80}
-                height={80}
-                className="w-20 h-20 rounded-full ring-2 object-cover"
-                onClick={() => open()}
-              />
-              {img ? (
-                <form action={add}>
-                  <button className="text-xs bg-blue-500 p-1 rounded-md text-white">
-                    Send
-                  </button>
-                </form>
-              ) : (
-                <span className="font-medium">Add a Story</span>
-              )}
-              <div className="absolute text-6xl text-gray-200 top-1">+</div>
-            </div>
-          );
-        }}
+        {({ open }) => (
+          <div className="flex flex-col items-center gap-2 cursor-pointer relative">
+            <Image
+              src={img?.secure_url || user?.imageUrl || "/noAvatar.png"}
+              alt=""
+              width={80}
+              height={80}
+              className="w-20 h-20 rounded-full ring-2 object-cover"
+              onClick={() => open()}
+            />
+
+            {img ? (
+              <button
+                type="button"
+                onClick={handleAdd}
+                className="text-xs bg-blue-500 p-1 rounded-md text-white"
+              >
+                Send
+              </button>
+            ) : (
+              <span className="font-medium">Add a Story</span>
+            )}
+
+            <div className="absolute text-6xl text-gray-200 top-1">+</div>
+          </div>
+        )}
       </CldUploadWidget>
-      {/* STORY */}
+
+      {/* EXISTING STORIES */}
       {optimisticStories.map((story) => (
         <div
           className="flex flex-col items-center gap-2 cursor-pointer"
@@ -104,7 +111,7 @@ const StoryList = ({
             alt=""
             width={80}
             height={80}
-            className="w-20 h-20 rounded-full ring-2"
+            className="w-20 h-20 rounded-full ring-2 object-cover"
           />
           <span className="font-medium">
             {story.user.name || story.user.username}
@@ -113,6 +120,4 @@ const StoryList = ({
       ))}
     </>
   );
-};
-
-export default StoryList;
+}

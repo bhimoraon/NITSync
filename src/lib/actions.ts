@@ -290,41 +290,38 @@ export const addPost = async (formData: FormData, img: string) => {
   }
 };
 
-export const addStory = async (img: string) => {
+export async function addStory(img: string) {
   const { userId } = auth();
 
   if (!userId) throw new Error("User is not authenticated!");
 
   try {
+    // delete old story if it exists
     const existingStory = await prisma.story.findFirst({
-      where: {
-        userId,
-      },
+      where: { userId },
     });
 
     if (existingStory) {
       await prisma.story.delete({
-        where: {
-          id: existingStory.id,
-        },
+        where: { id: existingStory.id },
       });
     }
+
     const createdStory = await prisma.story.create({
       data: {
         userId,
         img,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // expires in 24h
       },
-      include: {
-        user: true,
-      },
+      include: { user: true },
     });
 
     return createdStory;
   } catch (err) {
-    console.log(err);
+    console.error("Failed to add story:", err);
+    throw err;
   }
-};
+}
 
 export const deletePost = async (postId: string) => {
   const { userId } = auth();
