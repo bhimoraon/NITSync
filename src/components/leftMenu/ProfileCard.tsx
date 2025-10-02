@@ -15,7 +15,7 @@ const ProfileCard = async () => {
     include: {
       _count: {
         select: {
-          followers: true,
+          followings: true,
         },
       },
     },
@@ -71,7 +71,7 @@ const ProfileCard = async () => {
             />
           </div>
           <span className="text-xs text-gray-500">
-            {user._count.followers} Followers
+            {user._count.followings} Followers
           </span>
         </div>
         <Link href={`/profile/${user.username}`}>

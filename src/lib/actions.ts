@@ -329,9 +329,9 @@ export const deletePost = async (postId: string) => {
   if (!userId) throw new Error("User is not authenticated!");
 
   try {
-    await prisma.comment.deleteMany({
-      where: { postId },
-    });
+    // await prisma.comment.deleteMany({
+    //   where: { postId },
+    // });
 
     await prisma.post.delete({
       where: {
